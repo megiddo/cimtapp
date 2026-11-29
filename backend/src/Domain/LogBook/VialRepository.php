@@ -119,6 +119,29 @@ final class VialRepository
     }
 
     /**
+     * Most recent draw on a vial, for the probably-empty calculation.
+     *
+     * @return array{dose_mg: float, is_last_draw: bool}|null
+     */
+    public function latestDraw(PDO $pdo, string $vialId): ?array
+    {
+        $stmt = $pdo->prepare(
+            'SELECT dose_mg, is_last_draw FROM log_entries
+             WHERE vial_id = :id ORDER BY logged_at DESC, id DESC LIMIT 1'
+        );
+        $stmt->execute([':id' => $vialId]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+        if (!is_array($row)) {
+            return null;
+        }
+
+        return [
+            'dose_mg' => (float) $row['dose_mg'],
+            'is_last_draw' => (int) $row['is_last_draw'] === 1,
+        ];
+    }
+
+    /**
      * @return array<string, float>
      */
     public function drawnMgByPerson(PDO $pdo, string $vialId): array

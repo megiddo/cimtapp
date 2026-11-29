@@ -147,18 +147,34 @@ final class VialService
         return $row;
     }
 
+    /**
+     * A vial is probably empty when the user flagged the latest draw as the
+     * last one, or when less than two draws of the expected next dose remain.
+     * The expected next dose is the dose of the latest draw on this vial; a
+     * vial with no draws yet is full and never probably empty.
+     */
     public function probablyEmpty(PDO $pdo, string $vialId): bool
     {
-        $stmt = $pdo->prepare(
-            'SELECT is_last_draw FROM log_entries WHERE vial_id = :id ORDER BY logged_at DESC, id DESC LIMIT 1'
-        );
-        $stmt->execute([':id' => $vialId]);
-        $flag = $stmt->fetchColumn();
-        if ($flag === false) {
+        $latest = $this->vials->latestDraw($pdo, $vialId);
+        if ($latest === null) {
             return false;
         }
+        if ($latest['is_last_draw']) {
+            return true;
+        }
+        $expectedDoseMg = $latest['dose_mg'];
+        if ($expectedDoseMg <= 0.0) {
+            return false;
+        }
+        $row = $this->vials->find($pdo, $vialId);
+        if ($row === null) {
+            return false;
+        }
+        $mgLeft = LogBookFormatter::roundMg(
+            (float) $row['peptide_mg'] - (float) $row['usage_offset_mg'] - $this->vials->sumDoseMg($pdo, $vialId),
+        );
 
-        return (int) $flag === 1;
+        return $mgLeft < 2 * $expectedDoseMg;
     }
 
     /**

@@ -44,7 +44,9 @@ final class LogEntryService
             'person_id' => $person['id'],
             'logged_at' => $loggedAt,
             'iu' => $latest['iu'] ?? null,
-            'is_last_draw' => $latest['is_last_draw'] ?? false,
+            // Never inherit the previous entry's last-draw flag: the previous
+            // vial's final draw must not mark a brand-new vial as empty.
+            'is_last_draw' => false,
             'vial_id' => $vialId,
             'probably_empty' => $probablyEmpty,
             'source' => null,
