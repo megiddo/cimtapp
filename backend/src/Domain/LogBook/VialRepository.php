@@ -90,6 +90,13 @@ final class VialRepository
         $pdo->prepare('UPDATE vials SET display_name = :name WHERE id = :id')->execute([':id' => $id, ':name' => $name]);
     }
 
+    public function updateUsageOffset(PDO $pdo, string $id, float $usageOffsetMg): void
+    {
+        $pdo->prepare(
+            'UPDATE vials SET usage_offset_mg = :offset WHERE id = :id'
+        )->execute([':id' => $id, ':offset' => $usageOffsetMg]);
+    }
+
     public function supersede(PDO $pdo, string $id, string $when): void
     {
         $pdo->prepare(

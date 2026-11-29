@@ -27,6 +27,7 @@ use App\Application\Actions\LogBook\Peptides\RemovePeptideAction;
 use App\Application\Actions\LogBook\PutAccountSyringeAction;
 use App\Application\Actions\LogBook\Vials\CreateVialAction;
 use App\Application\Actions\LogBook\Vials\ListVialsAction;
+use App\Application\Actions\LogBook\Vials\PatchVialAction;
 use App\Application\Actions\Me\ExportUserAction;
 use App\Application\Actions\Me\RestorePreMigrationBackupAction;
 use App\Application\Actions\Me\SetPasswordAction;
@@ -64,6 +65,7 @@ return function (App $app): void {
             $authed->put('/syringe', PutAccountSyringeAction::class);
             $authed->get('/vials', ListVialsAction::class);
             $authed->post('/vials', CreateVialAction::class);
+            $authed->patch('/vials/{id}', PatchVialAction::class);
             $authed->get('/log/defaults', LogDefaultsAction::class);
             $authed->get('/log', ListLogAction::class);
             $authed->post('/log', CreateLogAction::class);

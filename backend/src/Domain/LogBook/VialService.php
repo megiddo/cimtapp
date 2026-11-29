@@ -148,6 +148,37 @@ final class VialService
     }
 
     /**
+     * Set the remaining quantity of a current vial, in mg. The correction is
+     * stored as a usage offset so the logged draws stay untouched:
+     * new offset = peptide_mg - drawn - new mg_left.
+     *
+     * @return array<string, mixed>
+     */
+    public function adjustRemaining(PDO $pdo, string $id, FieldParser $fields): array
+    {
+        $row = $this->vials->find($pdo, $id);
+        if ($row === null) {
+            throw new ValidationException(['vial_id' => [LogBookConfig::VIAL_UNKNOWN]]);
+        }
+        if (!$this->vials->isCurrent($pdo, $id)) {
+            throw new ValidationException(['vial_id' => [LogBookConfig::VIAL_NOT_CURRENT]]);
+        }
+        $mgLeft = $fields->requireNonNegativeFloat('mg_left');
+        $drawn = $this->vials->sumDoseMg($pdo, $id);
+        $maxLeft = (float) $row['peptide_mg'] - $drawn;
+        if (LogBookFormatter::roundMg($mgLeft) > LogBookFormatter::roundMg($maxLeft)) {
+            throw new ValidationException(['mg_left' => [LogBookConfig::MG_LEFT_TOO_HIGH]]);
+        }
+        $offset = LogBookFormatter::roundMg((float) $row['peptide_mg'] - $drawn - $mgLeft);
+        $this->vials->updateUsageOffset($pdo, $id, $offset);
+        $this->logger->info('logbook.vial.adjusted', ['vial_id' => $id, 'mg_left' => $mgLeft]);
+        $updated = $this->vials->find($pdo, $id);
+        $this->assert(is_array($updated));
+
+        return $this->present($pdo, $updated);
+    }
+
+    /**
      * A vial is probably empty when the user flagged the latest draw as the
      * last one, or when less than two draws of the expected next dose remain.
      * The expected next dose is the dose of the latest draw on this vial; a
