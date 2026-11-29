@@ -233,6 +233,172 @@ class LogBookHttpTest extends TestCase
         $this->assertFalse($vials[0]['probably_empty']);
     }
 
+    public function testNewVialDoesNotInheritLastDraw(): void
+    {
+        $app = $this->getAppInstance();
+        $sid = $this->register($app);
+        $person = $this->json($this->authedJson($app, 'POST', '/api/v1/people', ['name' => 'Noah'], $sid))['data'];
+        $old = $this->json($this->authedJson($app, 'POST', '/api/v1/vials', [
+            'peptide_id' => 'tirzepatide',
+            'person_ids' => [$person['id']],
+            'peptide_mg' => 10,
+            'bac_water_ml' => 2,
+            'lid_color_name' => 'Blue',
+        ], $sid))['data'];
+        $this->authedJson($app, 'POST', '/api/v1/log', [
+            'person_id' => $person['id'],
+            'vial_id' => $old['id'],
+            'iu' => 25,
+            'logged_at' => '2026-08-20T10:00',
+            'is_last_draw' => true,
+        ], $sid);
+        $vials = $this->json($this->authed($app, 'GET', '/api/v1/vials', $sid))['data'];
+        $this->assertTrue($vials[0]['probably_empty']);
+
+        $new = $this->json($this->authedJson($app, 'POST', '/api/v1/vials', [
+            'peptide_id' => 'tirzepatide',
+            'person_ids' => [$person['id']],
+            'peptide_mg' => 10,
+            'bac_water_ml' => 2,
+            'lid_color_name' => 'Green',
+        ], $sid))['data'];
+        $defaults = $this->json($this->authed(
+            $app,
+            'GET',
+            '/api/v1/log/defaults',
+            $sid,
+            'person_id=' . $person['id'],
+        ))['data'];
+        $this->assertSame($new['id'], $defaults['vial_id']);
+        $this->assertEqualsWithDelta(25.0, $defaults['iu'], 1e-9);
+        $this->assertFalse($defaults['is_last_draw']);
+        $vials = $this->json($this->authed($app, 'GET', '/api/v1/vials', $sid))['data'];
+        $this->assertCount(1, $vials);
+        $this->assertFalse($vials[0]['probably_empty']);
+    }
+
+    public function testProbablyEmptyFromRemainder(): void
+    {
+        $app = $this->getAppInstance();
+        $sid = $this->register($app);
+        $person = $this->json($this->authedJson($app, 'POST', '/api/v1/people', ['name' => 'Noah'], $sid))['data'];
+        $vial = $this->json($this->authedJson($app, 'POST', '/api/v1/vials', [
+            'peptide_id' => 'tirzepatide',
+            'person_ids' => [$person['id']],
+            'peptide_mg' => 10,
+            'bac_water_ml' => 2,
+            'lid_color_name' => 'Blue',
+        ], $sid))['data'];
+
+        // 25 IU is 1.25 mg at this concentration. After six draws 2.5 mg is
+        // left, exactly two draws: not probably empty yet.
+        for ($draw = 0; $draw < 6; $draw++) {
+            $this->authedJson($app, 'POST', '/api/v1/log', [
+                'person_id' => $person['id'],
+                'vial_id' => $vial['id'],
+                'iu' => 25,
+                'logged_at' => sprintf('2026-08-2%dT10:00', $draw),
+                'is_last_draw' => false,
+            ], $sid);
+        }
+        $vials = $this->json($this->authed($app, 'GET', '/api/v1/vials', $sid))['data'];
+        $this->assertEqualsWithDelta(2.5, $vials[0]['mg_left'], 1e-4);
+        $this->assertFalse($vials[0]['probably_empty']);
+
+        // Seventh draw leaves 1.25 mg, under two draws of the latest dose.
+        $this->authedJson($app, 'POST', '/api/v1/log', [
+            'person_id' => $person['id'],
+            'vial_id' => $vial['id'],
+            'iu' => 25,
+            'logged_at' => '2026-08-27T10:00',
+            'is_last_draw' => false,
+        ], $sid);
+        $vials = $this->json($this->authed($app, 'GET', '/api/v1/vials', $sid))['data'];
+        $this->assertEqualsWithDelta(1.25, $vials[0]['mg_left'], 1e-4);
+        $this->assertTrue($vials[0]['probably_empty']);
+    }
+
+    public function testAdjustRemaining(): void
+    {
+        $app = $this->getAppInstance();
+        $sid = $this->register($app);
+        $person = $this->json($this->authedJson($app, 'POST', '/api/v1/people', ['name' => 'Noah'], $sid))['data'];
+        $vial = $this->json($this->authedJson($app, 'POST', '/api/v1/vials', [
+            'peptide_id' => 'tirzepatide',
+            'person_ids' => [$person['id']],
+            'peptide_mg' => 10,
+            'bac_water_ml' => 2,
+            'lid_color_name' => 'Blue',
+        ], $sid))['data'];
+        $this->authedJson($app, 'POST', '/api/v1/log', [
+            'person_id' => $person['id'],
+            'vial_id' => $vial['id'],
+            'iu' => 25,
+            'logged_at' => '2026-08-20T10:00',
+            'is_last_draw' => false,
+        ], $sid);
+
+        // 1.25 mg drawn, so 8.75 mg is the most that can remain.
+        $adjusted = $this->authedJson($app, 'PATCH', '/api/v1/vials/' . $vial['id'], [
+            'mg_left' => 2.0,
+        ], $sid);
+        $this->assertSame(200, $adjusted->getStatusCode());
+        $data = $this->json($adjusted)['data'];
+        $this->assertEqualsWithDelta(2.0, $data['mg_left'], 1e-4);
+        $this->assertEqualsWithDelta(1.25, $data['drawn_mg'][$person['id']], 1e-9);
+        $this->assertTrue($data['probably_empty']);
+
+        $adjusted = $this->authedJson($app, 'PATCH', '/api/v1/vials/' . $vial['id'], [
+            'mg_left' => 5.0,
+        ], $sid);
+        $data = $this->json($adjusted)['data'];
+        $this->assertEqualsWithDelta(5.0, $data['mg_left'], 1e-4);
+        $this->assertFalse($data['probably_empty']);
+
+        $negative = $this->authedJson($app, 'PATCH', '/api/v1/vials/' . $vial['id'], [
+            'mg_left' => -1,
+        ], $sid);
+        $this->assertSame(422, $negative->getStatusCode());
+        $this->assertSame(
+            [DoseConfig::MUST_BE_NON_NEGATIVE],
+            $this->json($negative)['error']['fields']['mg_left'],
+        );
+
+        $tooHigh = $this->authedJson($app, 'PATCH', '/api/v1/vials/' . $vial['id'], [
+            'mg_left' => 9.0,
+        ], $sid);
+        $this->assertSame(422, $tooHigh->getStatusCode());
+        $this->assertSame(
+            [LogBookConfig::MG_LEFT_TOO_HIGH],
+            $this->json($tooHigh)['error']['fields']['mg_left'],
+        );
+
+        $unknown = $this->authedJson($app, 'PATCH', '/api/v1/vials/00000000-0000-4000-8000-000000000099', [
+            'mg_left' => 1.0,
+        ], $sid);
+        $this->assertSame(422, $unknown->getStatusCode());
+        $this->assertSame(
+            [LogBookConfig::VIAL_UNKNOWN],
+            $this->json($unknown)['error']['fields']['vial_id'],
+        );
+
+        $this->authedJson($app, 'POST', '/api/v1/vials', [
+            'peptide_id' => 'tirzepatide',
+            'person_ids' => [$person['id']],
+            'peptide_mg' => 10,
+            'bac_water_ml' => 2,
+            'lid_color_name' => 'Green',
+        ], $sid);
+        $superseded = $this->authedJson($app, 'PATCH', '/api/v1/vials/' . $vial['id'], [
+            'mg_left' => 1.0,
+        ], $sid);
+        $this->assertSame(422, $superseded->getStatusCode());
+        $this->assertSame(
+            [LogBookConfig::VIAL_NOT_CURRENT],
+            $this->json($superseded)['error']['fields']['vial_id'],
+        );
+    }
+
     public function testDefaultsAndDelete(): void
     {
         $this->clock = \Tests\Support\FrozenClock::at('2026-11-16T10:18:00Z');
