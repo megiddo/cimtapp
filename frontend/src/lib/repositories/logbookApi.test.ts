@@ -3,7 +3,7 @@ import * as actions from '../api/actions';
 import { createPerson, fetchPeople, fetchRemovedPeople, patchPerson, removePerson, restorePerson } from './people';
 import { createPeptide, fetchPeptides, removePeptide } from './peptides';
 import { fetchAccountSyringe, putAccountSyringe } from './syringe';
-import { fetchCurrentVials } from './vials';
+import { fetchCurrentVials, adjustVialRemaining } from './vials';
 import {
   buildCreateLogBody,
   createLogEntry,
@@ -34,6 +34,21 @@ describe('logbook repositories', () => {
   it('fetches current vials', async () => {
     vi.spyOn(actions, 'readAction').mockResolvedValue({ statusCode: 200, data: [] });
     await expect(fetchCurrentVials()).resolves.toEqual([]);
+  });
+
+  it('adjusts a vial remaining amount', async () => {
+    const read = vi.spyOn(actions, 'readAction').mockResolvedValue({
+      statusCode: 200,
+      data: { id: 'v1', mg_left: 2, probably_empty: true }
+    });
+    const result = await adjustVialRemaining('v1', 2);
+    expect(result.ok).toBe(true);
+    expect(read).toHaveBeenCalledWith('/api/v1/vials/v1', {
+      baseUrl: '',
+      method: 'PATCH',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ mg_left: 2 })
+    });
   });
 
   it('fetches log defaults and list', async () => {

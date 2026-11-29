@@ -25,3 +25,17 @@ export async function createVial(body: CreateVialBody, baseUrl = ''): Promise<Do
   });
   return asResult(payload, 'Unable to save vial.');
 }
+
+export async function adjustVialRemaining(
+  id: string,
+  mgLeft: number,
+  baseUrl = ''
+): Promise<DomainResult<VialSummary>> {
+  const payload = await readAction<VialSummary>(`/api/v1/vials/${id}`, {
+    baseUrl,
+    method: 'PATCH',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ mg_left: mgLeft })
+  });
+  return asResult(payload, 'Unable to adjust remaining amount.');
+}

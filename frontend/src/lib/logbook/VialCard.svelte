@@ -6,9 +6,10 @@
   type Props = {
     vial: VialSummary;
     onreplace: () => void;
+    onadjust: () => void;
   };
 
-  let { vial, onreplace }: Props = $props();
+  let { vial, onreplace, onadjust }: Props = $props();
 
   const personLine = $derived(perPersonDrawLine(vial.people));
   const emptyLabel = $derived(probablyEmptyLabel(vial.probably_empty));
@@ -28,6 +29,7 @@
     <div class="muted">{personLine}</div>
   {/if}
   <button type="button" class="chip" onclick={onreplace}>Replace</button>
+  <button type="button" class="chip" onclick={onadjust}>Adjust remaining</button>
 </article>
 
 <style>
