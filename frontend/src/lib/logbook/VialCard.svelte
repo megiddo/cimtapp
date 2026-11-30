@@ -19,7 +19,7 @@
     <strong>{vial.display_name}</strong>
   </div>
   <div class="muted">{lid}</div>
-  <div>{formatMgLeft(vial.mg_left)}</div>
+  <div><strong>{formatMgLeft(vial.mg_left, vial.concentration_mg_per_ml)}</strong></div>
   {#if personLine}
     <div class="muted">{personLine}</div>
   {/if}

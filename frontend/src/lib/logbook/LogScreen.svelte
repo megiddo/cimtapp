@@ -229,11 +229,13 @@
             <option value={vial.id}>{vial.display_name}</option>
           {/each}
         </select>
-        {#if selectedVial?.lid_color_name}
-          <span class="muted">{selectedVial.lid_color_name}</span>
-        {/if}
         {#if selectedVial !== null}
-          <span class="muted">{formatMgLeft(selectedVial.mg_left)} in this vial</span>
+          <div class="vial-caption">
+            {#if selectedVial.lid_color_name}
+              <span class="muted">{selectedVial.lid_color_name}</span>
+            {/if}
+            <strong>{formatMgLeft(selectedVial.mg_left, selectedVial.concentration_mg_per_ml)} in this vial</strong>
+          </div>
         {/if}
         {#if firstFieldError(fields, 'vial_id')}
           <span class="field-error">{firstFieldError(fields, 'vial_id')}</span>
@@ -296,3 +298,13 @@
   onclose={() => (vialModalOpen = false)}
   onsaved={onVialSaved}
 />
+
+<style>
+  .vial-caption {
+    display: flex;
+    flex-direction: column;
+    gap: 0.2rem;
+    margin-top: 0.4rem;
+    font-weight: 600;
+  }
+</style>

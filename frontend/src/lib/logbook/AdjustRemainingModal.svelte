@@ -55,7 +55,7 @@
   <div use:portal>
     <ModalSheet title="Adjust remaining" titleId="adjust-remaining-title" onclose={onclose}>
       <form class="auth-form" onsubmit={onSubmit}>
-        <p class="muted">{vial.display_name} · {formatMgLeft(vial.mg_left)} of {formatMg(vial.peptide_mg)} mg</p>
+        <p class="muted">{vial.display_name} · {formatMgLeft(vial.mg_left, vial.concentration_mg_per_ml)} of {formatMg(vial.peptide_mg)} mg</p>
         <label>
           Remaining mg
           <input inputmode="decimal" bind:value={mgLeftText} disabled={pending} autocomplete="off" />
