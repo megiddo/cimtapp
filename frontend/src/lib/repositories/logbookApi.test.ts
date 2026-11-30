@@ -39,7 +39,7 @@ describe('logbook repositories', () => {
   it('adjusts a vial remaining amount', async () => {
     const read = vi.spyOn(actions, 'readAction').mockResolvedValue({
       statusCode: 200,
-      data: { id: 'v1', mg_left: 2, probably_empty: true }
+      data: { id: 'v1', mg_left: 2 }
     });
     const result = await adjustVialRemaining('v1', 2);
     expect(result.ok).toBe(true);

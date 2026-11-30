@@ -21,7 +21,6 @@ export type VialSummary = {
   bac_water_ml: number;
   concentration_mg_per_ml: number;
   mg_left: number;
-  probably_empty: boolean;
   people: VialPerson[];
 };
 
@@ -40,7 +39,6 @@ export type LogDefaults = {
   iu: number | null;
   is_last_draw: boolean;
   vial_id: string | null;
-  probably_empty: boolean;
   source: { log_id: string; logged_at: string } | null;
 };
 

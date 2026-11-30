@@ -26,9 +26,8 @@
   import LogList from './LogList.svelte';
   import NameModal from './NameModal.svelte';
   import VialModal from './VialModal.svelte';
-  import EmptyVialBanner from './EmptyVialBanner.svelte';
   import { formatMgLeft } from './remaining';
-  import { prefillNew, prefillRecompound, prefillRecalculate, type VialModalPrefill } from './vialModalPrefill';
+  import { prefillNew, type VialModalPrefill } from './vialModalPrefill';
 
   type Props = {
     editId?: string;
@@ -54,7 +53,6 @@
   let editing = $state(false);
   let syringeVolume = $state(0.5);
   let syringeCapacity = $state(50);
-  let probablyEmpty = $state(false);
   let vialModalOpen = $state(false);
   let vialModalSeed = $state<VialModalPrefill | null>(null);
 
@@ -76,7 +74,6 @@
   const lidColors = $derived(
     [...new Set(vials.map((vial) => vial.lid_color_name).filter((name) => name !== ''))]
   );
-  const showEmptyBanner = $derived(!editing && (probablyEmpty || selectedVial?.probably_empty === true));
 
   async function loadPerson(person: string) {
     personId = person;
@@ -92,7 +89,6 @@
     isLastDraw = seed.isLastDraw;
     loggedAt = seed.loggedAt;
     sourceLoggedAt = seed.sourceLoggedAt;
-    probablyEmpty = defaults.probably_empty;
     recent = await fetchLogEntries(person, { limit: 1 });
   }
 
@@ -180,23 +176,6 @@
     vialModalOpen = true;
   }
 
-  function openRecompound() {
-    if (selectedVial === null) {
-      return;
-    }
-    vialModalSeed = prefillRecompound(selectedVial);
-    vialModalOpen = true;
-  }
-
-  function openRecalculate() {
-    if (selectedVial === null) {
-      return;
-    }
-    const latest = recent[0] ?? null;
-    vialModalSeed = prefillRecalculate(selectedVial, latest);
-    vialModalOpen = true;
-  }
-
   async function onVialSaved() {
     vials = await fetchCurrentVials();
     if (personId !== '') {
@@ -237,10 +216,6 @@
       <button type="button" class="chip" onclick={openMakeVial}>Make a vial</button>
     </div>
   {:else}
-    {#if showEmptyBanner}
-      <EmptyVialBanner onrecompound={openRecompound} onrecalculate={openRecalculate} />
-    {/if}
-
     <form class="auth-form has-sticky" onsubmit={onSubmit}>
       <label>
         When

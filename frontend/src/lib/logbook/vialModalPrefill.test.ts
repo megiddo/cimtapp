@@ -12,7 +12,6 @@ const vial: VialSummary = {
   bac_water_ml: 2,
   concentration_mg_per_ml: 5,
   mg_left: 8,
-  probably_empty: false,
   people: [{ person_id: 'p1', name: 'Noah', drawn_mg: 2 }]
 };
 

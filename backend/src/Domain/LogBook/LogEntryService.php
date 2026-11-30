@@ -38,7 +38,6 @@ final class LogEntryService
         $person = $this->people->requireVisible($pdo, $personId);
         $latest = $this->repository->latestForPerson($pdo, $personId);
         $vialId = $this->vialRows->currentForPerson($pdo, $personId);
-        $probablyEmpty = $vialId !== null && $this->vials->probablyEmpty($pdo, $vialId);
         $loggedAt = $this->clock->now()->format('Y-m-d\TH:i');
         $payload = [
             'person_id' => $person['id'],
@@ -48,7 +47,6 @@ final class LogEntryService
             // vial's final draw must not mark a brand-new vial as empty.
             'is_last_draw' => false,
             'vial_id' => $vialId,
-            'probably_empty' => $probablyEmpty,
             'source' => null,
         ];
         if ($latest !== null) {

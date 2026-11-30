@@ -10,7 +10,6 @@ describe('applyLogDefaults', () => {
         iu: 25,
         is_last_draw: false,
         vial_id: 'v1',
-        probably_empty: false,
         source: { log_id: 'e1', logged_at: '2026-11-09T09:00' }
       },
       '2026-11-16T14:30'
@@ -29,7 +28,6 @@ describe('applyLogDefaults', () => {
         iu: null,
         is_last_draw: false,
         vial_id: null,
-        probably_empty: false,
         source: null
       },
       '2026-11-16T14:30'
