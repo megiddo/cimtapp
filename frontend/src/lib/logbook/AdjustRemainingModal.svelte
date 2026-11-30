@@ -33,7 +33,7 @@
 
   async function onSubmit(event: SubmitEvent) {
     event.preventDefault();
-    if (vial === null || mgLeft === null || mgLeft < 0) {
+    if (vial === null || mgLeft === null) {
       return;
     }
     pending = true;
@@ -64,7 +64,7 @@
           {/if}
         </label>
         <p class="muted">Correct the remainder after a spill, a bad draw, or a recount. Logged doses stay as they are.</p>
-        <button type="submit" disabled={pending || mgLeft === null || mgLeft < 0}
+        <button type="submit" disabled={pending || mgLeft === null}
           >{pending ? 'Saving…' : 'Save'}</button
         >
         <button type="button" class="secondary" disabled={pending} onclick={onclose}>Cancel</button>

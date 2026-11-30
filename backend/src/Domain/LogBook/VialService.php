@@ -152,6 +152,12 @@ final class VialService
      * stored as a usage offset so the logged draws stay untouched:
      * new offset = peptide_mg - drawn - new mg_left.
      *
+     * Deliberately no range validation: this is a log of what was taken and
+     * what happens to be on hand, not an inventory tracker. The software
+     * cannot know the true remainder — a spill, a bad draw, or a recount can
+     * leave more (or less) than the logged draws imply — so any numeric
+     * value is accepted.
+     *
      * @return array<string, mixed>
      */
     public function adjustRemaining(PDO $pdo, string $id, FieldParser $fields): array
@@ -163,12 +169,8 @@ final class VialService
         if (!$this->vials->isCurrent($pdo, $id)) {
             throw new ValidationException(['vial_id' => [LogBookConfig::VIAL_NOT_CURRENT]]);
         }
-        $mgLeft = $fields->requireNonNegativeFloat('mg_left');
+        $mgLeft = $fields->requireFloat('mg_left');
         $drawn = $this->vials->sumDoseMg($pdo, $id);
-        $maxLeft = (float) $row['peptide_mg'] - $drawn;
-        if (LogBookFormatter::roundMg($mgLeft) > LogBookFormatter::roundMg($maxLeft)) {
-            throw new ValidationException(['mg_left' => [LogBookConfig::MG_LEFT_TOO_HIGH]]);
-        }
         $offset = LogBookFormatter::roundMg((float) $row['peptide_mg'] - $drawn - $mgLeft);
         $this->vials->updateUsageOffset($pdo, $id, $offset);
         $this->logger->info('logbook.vial.adjusted', ['vial_id' => $id, 'mg_left' => $mgLeft]);

@@ -338,7 +338,8 @@ class LogBookHttpTest extends TestCase
             'is_last_draw' => false,
         ], $sid);
 
-        // 1.25 mg drawn, so 8.75 mg is the most that can remain.
+        // 1.25 mg drawn. No range validation: this is a log, not an inventory
+        // tracker — a recount can leave more than the draws imply.
         $adjusted = $this->authedJson($app, 'PATCH', '/api/v1/vials/' . $vial['id'], [
             'mg_left' => 2.0,
         ], $sid);
@@ -355,23 +356,26 @@ class LogBookHttpTest extends TestCase
         $this->assertEqualsWithDelta(5.0, $data['mg_left'], 1e-4);
         $this->assertFalse($data['probably_empty']);
 
+        // Above the draws-implied remainder: accepted, logged draws untouched.
+        $above = $this->authedJson($app, 'PATCH', '/api/v1/vials/' . $vial['id'], [
+            'mg_left' => 9.0,
+        ], $sid);
+        $this->assertSame(200, $above->getStatusCode());
+        $data = $this->json($above)['data'];
+        $this->assertEqualsWithDelta(9.0, $data['mg_left'], 1e-4);
+        $this->assertEqualsWithDelta(1.25, $data['drawn_mg'][$person['id']], 1e-9);
+
+        // Negative: accepted too — no range validation at all.
         $negative = $this->authedJson($app, 'PATCH', '/api/v1/vials/' . $vial['id'], [
             'mg_left' => -1,
         ], $sid);
-        $this->assertSame(422, $negative->getStatusCode());
-        $this->assertSame(
-            [DoseConfig::MUST_BE_NON_NEGATIVE],
-            $this->json($negative)['error']['fields']['mg_left'],
-        );
+        $this->assertSame(200, $negative->getStatusCode());
+        $this->assertEqualsWithDelta(-1.0, $this->json($negative)['data']['mg_left'], 1e-4);
 
-        $tooHigh = $this->authedJson($app, 'PATCH', '/api/v1/vials/' . $vial['id'], [
-            'mg_left' => 9.0,
+        // Back to a sane value so the superseded check below uses this vial.
+        $this->authedJson($app, 'PATCH', '/api/v1/vials/' . $vial['id'], [
+            'mg_left' => 5.0,
         ], $sid);
-        $this->assertSame(422, $tooHigh->getStatusCode());
-        $this->assertSame(
-            [LogBookConfig::MG_LEFT_TOO_HIGH],
-            $this->json($tooHigh)['error']['fields']['mg_left'],
-        );
 
         $unknown = $this->authedJson($app, 'PATCH', '/api/v1/vials/00000000-0000-4000-8000-000000000099', [
             'mg_left' => 1.0,

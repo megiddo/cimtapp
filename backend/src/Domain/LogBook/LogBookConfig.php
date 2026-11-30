@@ -24,8 +24,6 @@ final class LogBookConfig
 
     public const VIAL_NOT_CURRENT = 'That vial is no longer current.';
 
-    public const MG_LEFT_TOO_HIGH = 'Remaining cannot exceed what is left after draws.';
-
     public const LOG_UNKNOWN = 'Log entry not found.';
 
     public const LID_COLOR_REQUIRED = 'Choose or add a lid color.';
