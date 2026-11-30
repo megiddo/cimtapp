@@ -17,6 +17,20 @@ button.chip {
   cursor: pointer;
 }
 
+/* A vial lid-color label: the .chip pill shape, but a label, not a
+   button — transparent background, no tap-target height. */
+.label-chip {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  padding: 0.15rem 0.7rem;
+  border: 1px solid #ccc;
+  border-radius: 999px;
+  background: transparent;
+  font-size: 0.95rem;
+  font-weight: 600;
+}
+
 .row-list {
   display: flex;
   flex-direction: column;

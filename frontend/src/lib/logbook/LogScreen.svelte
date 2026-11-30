@@ -232,7 +232,7 @@
         {#if selectedVial !== null}
           <div class="vial-caption">
             {#if selectedVial.lid_color_name}
-              <span class="muted">{selectedVial.lid_color_name}</span>
+              <span class="label-chip">{selectedVial.lid_color_name}</span>
             {/if}
             <strong>{formatMgLeft(selectedVial.mg_left, selectedVial.concentration_mg_per_ml)} in this vial</strong>
           </div>
@@ -303,7 +303,7 @@
   .vial-caption {
     display: flex;
     flex-direction: column;
-    gap: 0.2rem;
+    gap: 0.35rem;
     margin-top: 0.4rem;
     font-weight: 600;
   }

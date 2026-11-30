@@ -18,7 +18,7 @@
   <div>
     <strong>{vial.display_name}</strong>
   </div>
-  <div class="muted">{lid}</div>
+  <div class="label-chip">{lid}</div>
   <div><strong>{formatMgLeft(vial.mg_left, vial.concentration_mg_per_ml)}</strong></div>
   {#if personLine}
     <div class="muted">{personLine}</div>
